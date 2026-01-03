@@ -1,0 +1,30 @@
+import { connectDB } from "../../../lib/db";
+import User from "../../../models/User";
+import bcrypt from "bcryptjs";
+
+export async function POST(req) {
+  await connectDB();
+
+  const { name, email, age, subject, password } = await req.json();
+
+  // Check if user exists
+  const existingUser = await User.findOne({ email });
+  if (existingUser) {
+    return new Response(JSON.stringify({ message: "User already exists" }), { status: 400 });
+  }
+
+  // Hash password
+  const hashedPassword = await bcrypt.hash(password, 10);
+
+  const newUser = new User({
+    name,
+    email,
+    age,
+    subject,
+    password: hashedPassword,
+  });
+
+  await newUser.save();
+
+  return new Response(JSON.stringify({ message: "User registered successfully" }), { status: 201 });
+}
